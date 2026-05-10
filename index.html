@@ -1,0 +1,462 @@
+import { useState, useEffect, useRef } from "react";
+
+// ============================================================
+// DESIGN TOKENS & THEME
+// ============================================================
+const theme = {
+  bg: "#08090c",
+  bgCard: "rgba(255,255,255,0.04)",
+  bgCardHover: "rgba(255,255,255,0.07)",
+  border: "rgba(255,255,255,0.08)",
+  borderHover: "rgba(139,92,246,0.4)",
+  accent: "#8b5cf6",
+  accentSoft: "rgba(139,92,246,0.15)",
+  accentGlow: "rgba(139,92,246,0.3)",
+  cyan: "#06b6d4",
+  gold: "#f59e0b",
+  text: "#f1f5f9",
+  textMuted: "#64748b",
+  textSub: "#94a3b8",
+};
+
+// ============================================================
+// GLOBAL STYLES
+// ============================================================
+const GlobalStyles = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html { scroll-behavior: smooth; }
+    
+    body {
+      background: ${theme.bg};
+      color: ${theme.text};
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: ${theme.accentGlow}; border-radius: 99px; }
+
+    .syne { font-family: 'Syne', sans-serif; }
+
+    .glass {
+      background: ${theme.bgCard};
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid ${theme.border};
+    }
+
+    .glass-hover {
+      transition: all 0.25s ease;
+    }
+    .glass-hover:hover {
+      background: ${theme.bgCardHover};
+      border-color: ${theme.borderHover};
+      transform: translateY(-1px);
+      box-shadow: 0 8px 32px ${theme.accentGlow};
+    }
+
+    .grad-btn {
+      background: linear-gradient(135deg, ${theme.accent}, #6366f1);
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .grad-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px ${theme.accentGlow};
+      filter: brightness(1.1);
+    }
+    .grad-btn:active { transform: translateY(0); }
+
+    .grad-text {
+      background: linear-gradient(135deg, #a78bfa, ${theme.cyan});
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .noise-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .mesh-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% -20%, rgba(139,92,246,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(6,182,212,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 60% 50%, rgba(99,102,241,0.05) 0%, transparent 70%);
+    }
+
+    textarea, input, select {
+      font-family: 'DM Sans', sans-serif;
+      color: ${theme.text};
+      background: transparent;
+    }
+    textarea:focus, input:focus, select:focus { outline: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 ${theme.accentGlow}; }
+      70% { box-shadow: 0 0 0 12px rgba(139,92,246,0); }
+      100% { box-shadow: 0 0 0 0 rgba(139,92,246,0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .anim-fade-up { animation: fadeUp 0.5s ease both; }
+    .anim-fade-up-1 { animation: fadeUp 0.5s 0.1s ease both; }
+    .anim-fade-up-2 { animation: fadeUp 0.5s 0.2s ease both; }
+    .anim-fade-up-3 { animation: fadeUp 0.5s 0.3s ease both; }
+    .anim-fade-up-4 { animation: fadeUp 0.5s 0.4s ease both; }
+    .anim-float { animation: floatUp 3s ease-in-out infinite; }
+
+    .loading-shimmer {
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    .cursor-blink { animation: blink 1s infinite; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 100;
+    }
+
+    @media (min-width: 768px) {
+      .bottom-nav { display: none !important; }
+    }
+
+    .sidebar-desktop {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      .sidebar-desktop { display: flex; }
+    }
+
+    .main-content-mobile {
+      padding-bottom: 80px;
+    }
+    @media (min-width: 768px) {
+      .main-content-mobile { padding-bottom: 0; }
+    }
+
+    .tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid ${theme.border};
+      border-radius: 12px;
+      color: ${theme.text};
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    .input-field::placeholder { color: ${theme.textMuted}; }
+    .input-field:focus { border-color: ${theme.accent}; background: rgba(139,92,246,0.05); }
+
+    .select-field {
+      appearance: none;
+      width: 100%;
+      padding: 12px 36px 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid ${theme.border};
+      border-radius: 12px;
+      color: ${theme.text};
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    .select-field:focus { border-color: ${theme.accent}; }
+    .select-field option { background: #1e1e2e; color: ${theme.text}; }
+
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      background: rgba(255,255,255,0.06); border: 1px solid ${theme.border};
+      cursor: pointer; transition: all 0.2s; color: ${theme.textSub};
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.1); color: ${theme.text}; }
+    .copy-btn.copied { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.3); color: #4ade80; }
+
+    .section-label {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: ${theme.textMuted}; font-weight: 500; margin-bottom: 8px;
+    }
+
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+
+    @media (max-width: 767px) {
+      .hide-mobile { display: none !important; }
+    }
+  `}</style>
+);
+
+// ============================================================
+// ICONS (inline SVG)
+// ============================================================
+const Icon = ({ name, size = 20, color = "currentColor", style = {} }) => {
+  const icons = {
+    home: <><rect x="3" y="9" width="18" height="13" rx="2"/><path d="M3 9l9-6 9 6"/></>,
+    script: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></>,
+    zap: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>,
+    star: <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></>,
+    image: <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></>,
+    bookmark: <><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></>,
+    user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+    settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
+    copy: <><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>,
+    check: <><polyline points="20 6 9 17 4 12"/></>,
+    download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>,
+    sparkles: <><path d="M12 3L9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3z"/><path d="M5 3L4 5l-2 1 2 1 1 2 1-2 2-1-2-1L5 3z" opacity="0.5"/><path d="M19 15l-1 2-2 1 2 1 1 2 1-2 2-1-2-1-1-2z" opacity="0.5"/></>,
+    video: <><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></>,
+    mic: <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></>,
+    crown: <><path d="M2 20h20M4 20L2 8l5 4 5-8 5 8 5-4-2 12"/></>,
+    lock: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+    arrow: <><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>,
+    menu: <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>,
+    x: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+    trending: <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>,
+    eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>,
+    refresh: <><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></>,
+    film: <><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></>,
+    layout: <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      {icons[name]}
+    </svg>
+  );
+};
+
+// ============================================================
+// SHARED COMPONENTS
+// ============================================================
+const CopyButton = ({ text, label = "Copy" }) => {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <button className={`copy-btn ${copied ? "copied" : ""}`} onClick={handleCopy}>
+      <Icon name={copied ? "check" : "copy"} size={13} />
+      {copied ? "Copied!" : label}
+    </button>
+  );
+};
+
+const LoadingDots = () => (
+  <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+    {[0, 1, 2].map(i => (
+      <span key={i} style={{
+        width: 6, height: 6, borderRadius: "50%", background: theme.accent,
+        animation: `blink 1.2s ${i * 0.2}s ease-in-out infinite`
+      }} />
+    ))}
+  </span>
+);
+
+const Spinner = () => (
+  <div style={{
+    width: 20, height: 20, border: `2px solid ${theme.border}`,
+    borderTopColor: theme.accent, borderRadius: "50%",
+    animation: "spin 0.8s linear infinite"
+  }} />
+);
+
+const Badge = ({ children, color = theme.accent }) => (
+  <span style={{
+    background: `${color}22`, color, border: `1px solid ${color}44`,
+    padding: "2px 10px", borderRadius: 99, fontSize: 11,
+    fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase"
+  }}>
+    {children}
+  </span>
+);
+
+// ============================================================
+// AI CALL HOOK
+// ============================================================
+const useAI = () => {
+  const [loading, setLoading] = useState(false);
+  const [output, setOutput] = useState("");
+  const [error, setError] = useState("");
+
+  const generate = async (prompt, systemPrompt = "") => {
+    setLoading(true);
+    setOutput("");
+    setError("");
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: systemPrompt || "You are ScriptForge AI, an elite YouTube script writer. You create viral, cinematic, emotionally compelling scripts for content creators. Always format output with clear sections using markdown-style headers like ## Hook, ## Intro, etc.",
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      const text = data.content?.map(b => b.text || "").join("") || "";
+      setOutput(text);
+      return text;
+    } catch (e) {
+      setError("Generation failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { loading, output, error, generate, setOutput };
+};
+
+// ============================================================
+// TYPEWRITER EFFECT
+// ============================================================
+const Typewriter = ({ text, speed = 8 }) => {
+  const [displayed, setDisplayed] = useState("");
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    setDisplayed("");
+    setDone(false);
+    if (!text) return;
+    let i = 0;
+    const interval = setInterval(() => {
+      if (i < text.length) {
+        setDisplayed(text.slice(0, i + 1));
+        i++;
+      } else {
+        clearInterval(interval);
+        setDone(true);
+      }
+    }, speed);
+    return () => clearInterval(interval);
+  }, [text]);
+  return (
+    <span>
+      {displayed}
+      {!done && <span className="cursor-blink" style={{ color: theme.accent }}>|</span>}
+    </span>
+  );
+};
+
+// ============================================================
+// FORMAT SCRIPT OUTPUT
+// ============================================================
+const FormattedOutput = ({ text }) => {
+  if (!text) return null;
+  const lines = text.split("\n");
+  return (
+    <div style={{ fontSize: 14, lineHeight: 1.8 }}>
+      {lines.map((line, i) => {
+        if (line.startsWith("## ")) return (
+          <div key={i} style={{ marginTop: 20, marginBottom: 8 }}>
+            <span style={{ color: theme.accent, fontWeight: 700, fontFamily: "Syne, sans-serif", fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              {line.replace("## ", "")}
+            </span>
+          </div>
+        );
+        if (line.startsWith("# ")) return (
+          <h3 key={i} className="syne" style={{ color: theme.text, fontSize: 18, fontWeight: 700, marginBottom: 12 }}>
+            {line.replace("# ", "")}
+          </h3>
+        );
+        if (line.startsWith("**") && line.endsWith("**")) return (
+          <div key={i} style={{ color: theme.text, fontWeight: 600, marginTop: 6 }}>{line.replace(/\*\*/g, "")}</div>
+        );
+        if (line.startsWith("- ") || line.startsWith("• ")) return (
+          <div key={i} style={{ color: theme.textSub, paddingLeft: 16, position: "relative", marginTop: 4 }}>
+            <span style={{ position: "absolute", left: 0, color: theme.accent }}>›</span>
+            {line.replace(/^[-•] /, "")}
+          </div>
+        );
+        if (line.trim() === "") return <div key={i} style={{ height: 8 }} />;
+        return <div key={i} style={{ color: theme.textSub, marginTop: 4 }}>{line}</div>;
+      })}
+    </div>
+  );
+};
+
+// ============================================================
+// LANDING PAGE
+// ============================================================
+const LandingPage = ({ onEnter }) => {
+  const features = [
+    { icon: "script", title: "AI Script Generator", desc: "Full documentary, cinematic, and storytelling scripts in seconds", color: theme.accent },
+    { icon: "zap", title: "Viral Hook Engine", desc: "Curiosity, fear, mystery, and authority hooks that stop the scroll", color: theme.cyan },
+    { icon: "trending", title: "Title Optimizer", desc: "Clickbait-worthy titles designed for max CTR", color: "#f59e0b" },
+    { icon: "image", title: "Visual Prompt Gen", desc: "Cinematic AI image prompts for Midjourney & Leonardo", color: "#ec4899" },
+    { icon: "film", title: "Scene Director", desc: "Scene-by-scene breakdown with pacing & emotional beats", color: "#10b981" },
+    { icon: "mic", title: "Voice-Over Formatter", desc: "Professional narration formatting with natural pauses", color: "#8b5cf6" },
+  ];
+
+  const stats = [
+    { value: "50K+", label: "Scripts Generated" },
+    { value: "12K+", label: "Active Creators" },
+    { value: "4.9★", label: "Average Rating" },
+    { value: "99%", label: "Satisfaction Rate" },
+  ];
+
+  const testimonials = [
+    { name: "Marcus Chen", role: "Finance Creator · 890K subs", text: "ScriptForge completely changed my workflow. My CTR went from 4% to 11% in 30 days.", avatar: "MC" },
+    { name: "Aisha Patel", role: "Documentary Channel · 2.1M subs", text: "The cinematic script style is insane. My watch time doubled after switching to ScriptForge.", avatar: "AP" },
+    { name: "Jake Morrison", role: "Shorts Creator · 5.4M subs", text: "I generate 10 Shorts scripts in the time it used to take me to write 1. Game changer.", avatar: "JM" },
+  ];
+
+  return (
+    <div style={{ position: "relative", minHeight: "100vh" }}>
+      <div className="mesh-bg" />
+      <div className="noise-bg" />
+
+      {/* NAV */}
+      <nav style={{
+        position: "sticky", top: 0, zIndex: 50,
+        background: "rgba(8,9,12,0.8)", backdropFilter: "blur(20px)",
+        borderBottom: `1px solid ${theme.border}`,
+        padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between"
+      }}>
+        <div className="syne" style={{ fontWeight: 800, fontSize: 20, letterSpacing: "-0.02em" }}>
+          Script<span className="grad-text">Forge</span> <span style={{ color: theme.textMuted, fontSize: 14, fontWeight: 400 }}>AI</span>
+        </div>
+        <
